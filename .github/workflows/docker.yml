@@ -1,0 +1,32 @@
+name: Test pyDKE 2.0.0 container
+on:
+  push:
+    branches: ["docker/pydke-2.0.0"]
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - docker/**
+      - pydesigner/main.py
+      - pydesigner/__init__.py
+      - pyproject.toml
+      - uv.lock
+      - .github/workflows/docker.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Build from the verified release wheel
+        run: |
+          df -h /
+          docker build --platform linux/amd64 -t pydke:2.0.0-test .
+      - name: Check licenses, run external tools and recover synthetic tensors offline
+        run: bash docker/test.sh pydke:2.0.0-test

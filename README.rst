@@ -82,17 +82,31 @@ project’s GitHub repository.
    - Nvidia CUDA-enabled GPU
 
 pyDKE in Container
-=======================
-pyDKE can run on all major platforms (x86, x64, and ARM) via Docker container technology. The containerized
-form of pyDKE is called `NeuroDock`_ and comes preloaded with pyDKE, FSL, and MRtrix3.
+==================
 
-Obtaining the `FSL`_ software typically requires `registration`_. Therefore, we requeust users of NeuroDock who have
-not previously registered as a user of the FSL software complete the registration process. This allows developers
-of FSL to be recognized for the utilization of their software.
+`NeuroDock`_ bundles pyDKE, FSL and MRtrix3. The 2.0.0 build in this
+branch targets Linux AMD64. Apple silicon Macs require Docker Desktop
+with x86-64 emulation. Older NeuroDock tags may still run PyDesigner.
 
-.. _NeuroDock: https://hub.docker.com/repository/docker/dmri/neurodock/general
-.. _FSL: https://www.fmrib.ox.ac.uk/fsl
-.. _registration: https://fsl.fmrib.ox.ac.uk/fsldownloads_registration
+Build and test from the repository root with Docker running.
+
+.. code-block:: console
+
+    $ docker build --platform linux/amd64 -t neurodock:pydke-2.0.0 .
+    $ bash docker/test.sh neurodock:pydke-2.0.0
+    $ docker run --rm --platform linux/amd64 neurodock:pydke-2.0.0 pyDKE --help
+
+The container also accepts ``pydke``, the legacy ``pydesigner`` alias and
+direct flags. Use the `container guide`_ for data mounts and examples.
+
+Use is limited to noncommercial research. Read the `software notices`_
+before use or redistribution. If you are new to FSL, please complete
+`FSL registration`_ so the developers receive credit for its use.
+
+.. _NeuroDock: https://hub.docker.com/r/dmri/neurodock
+.. _container guide: docs/source/docker/docker_neurodock_run.rst
+.. _software notices: docker/NOTICE.md
+.. _FSL registration: https://fsl.fmrib.ox.ac.uk/fsldownloads_registration
 
 
 Cite pyDKE

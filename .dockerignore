@@ -1,16 +1,14 @@
-.git
-.github
-.venv
-__pycache__
-*.pyc
-.pytest_cache
-.ruff_cache
-.mypy_cache
-htmlcov
-.coverage
-build
-*.egg-info
-
-# Do NOT ignore dist; Dockerfile copies the wheel from dist/
-# dist
-# *.whl
+# Only files consumed by the release build may enter its context.
+**
+!Dockerfile
+!pyproject.toml
+!uv.lock
+!docker/
+docker/**
+!docker/install_cli.py
+!pydesigner/
+pydesigner/**
+!pydesigner/main.py
+!pydesigner/__init__.py
+!docker/entrypoint.sh
+!docker/NOTICE.md

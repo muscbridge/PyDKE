@@ -1,71 +1,41 @@
 Install NeuroDock
 =================
 
-Aftet successfully installing and configuring docker, you can install
-the NeuroDock container in one of two ways:
+NeuroDock packages the pyDKE command, FSL and MRtrix3. This branch builds
+the pyDKE 2.0.0 release with the updated command name. The target is Linux
+AMD64. Apple silicon Macs use Docker Desktop's x86-64 emulation.
 
-1. Pulling pre-build image from Docker Hub with :code:`docker pull [image]`
-2. Building the image yourself with :code:`docker build [path to image]`
+Build and check the local image
+--------------------------------
 
-The first option is the recommended method because prebuilt images are
-guaranteed to work and enhance repatibility even further. In additon,
-they are numbered version-controlled for referencing. Your copy
-of NeuroDock will be configured exactly the same other another
-person's.
-
-The second option is intended for devopers who make frequent changes
-to the pyDKE source code and wish to test their changes in a
-Docker environment. The Dockerfile script is designed to build a
-Docker image using pyDKE in the root directory of the repository.
-
-Docker Hub
-----------
-
-Pulling pre-built NeuroDock is incredibly straight forward. Run the
-following command to pull NeuroDock.
+From the repository root, run the following commands with Docker running.
+The build downloads dependencies and verifies the official wheel's SHA-256.
+The test containers run offline with synthetic data and no host mounts.
 
 .. code-block:: console
 
-    $ docker pull docker pull dmri/neurodock:tagname
+    $ docker build --platform linux/amd64 -t neurodock:pydke-2.0.0 .
+    $ bash docker/test.sh neurodock:pydke-2.0.0
 
-where :code:`tagname` is the version you'd like to pull. To install
-the latest NeuroDock, you would run the command
-
-.. code-block:: console
-
-    $ docker pull dmri/neurodock:latest
-
-And that's it! All you have to do now is to wait for the NeuroDock
-image to finish downloading.
-
-Local Build
------------
-
-**Disclaimer**
-    It must be reiterated that this option is preserved for developoers;
-    regular users are encoruaged to stay away from this method because
-    there is no sematic versioning to referece.
-
-1. Open up a command line interface and change directory to your
-pyDKE repository
+The version check should print ``2.0.0``.
 
 .. code-block:: console
 
-    $ cd [PyDesginer Repo Path]
+    $ docker run --rm --platform linux/amd64 neurodock:pydke-2.0.0 pyDKE --version
 
-2. To build a Docker image using your local pyDKE copy, run the
-command:
+Using Docker Hub
+----------------
 
-.. code-block:: console
+Check the `published tags`_ for the exact version you need. Older tags,
+including historical versions of ``latest``, can contain PyDesigner.
+The local tag used above does not require a registry account. To use a
+published image instead, substitute its complete tagged name in the
+examples on the next page.
 
-    $ docker build -t [tagname] .
+.. _published tags: https://hub.docker.com/r/dmri/neurodock/tags
 
-Here, :code:`tagname` can be any name you wish to give this image. If
-you wish to build an image called neurodock, run the command:
+Read the `software notices`_ before using or redistributing the image.
+Please register with `FSL`_ if you have not already done so.
 
-.. code-block:: console
-
-    $ docker build -t neurodock .
-
-This will build a Docker image called NeuroDock based on your local
-Pyesigner repository.
+.. _software notices: https://github.com/muscbridge/PyDKE/blob/master/LICENSE
+.. _FSL: https://fsl.fmrib.ox.ac.uk/fsldownloads_registration

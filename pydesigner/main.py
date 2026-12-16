@@ -1,4 +1,4 @@
-"""Runs the PyDesigner pipeline"""
+"""Runs the pyDKE pipeline"""
 
 import argparse  # ArgumentParser, add_argument
 import glob  # recursive file search
@@ -31,7 +31,7 @@ DWIParser = util.DWIParser
 # Locate mrtrix3 via which-ing dwidenoise
 dwidenoise_location = shutil.which("dwidenoise")
 if dwidenoise_location is None:
-    raise OSError("Cannot find mrtrix3, please see https://github.com/m-ama/PyDesigner/wiki to troubleshoot.")
+    raise OSError("Cannot find mrtrix3, please see https://github.com/muscbridge/PyDKE/wiki to troubleshoot.")
 
 # Extract mrtrix3 path from dwidenoise_location
 mrtrix3path = op.dirname(dwidenoise_location)
@@ -39,7 +39,7 @@ mrtrix3path = op.dirname(dwidenoise_location)
 # Locate FSL via which-ing fsl
 fsl_location = shutil.which("fsl")
 if fsl_location is None:
-    raise OSError("Cannot find FSL, please see https://github.com/m-ama/PyDesigner/wiki to troubleshoot.")
+    raise OSError("Cannot find FSL, please see https://github.com/muscbridge/PyDKE/wiki to troubleshoot.")
 
 # Extract FSL path from fsl_location
 fslpath = op.dirname(fsl_location)
@@ -51,7 +51,7 @@ def main():
     # -----------------------------------------------------------------
     # Initialize ArgumentParser
     parser = argparse.ArgumentParser(
-        prog="pydesigner",
+        prog="pyDKE" if os.path.basename(sys.argv[0]) == "pyDKE" else "pydke",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=textwrap.dedent(
             """\
@@ -68,13 +68,13 @@ def main():
 
     Example usage:
         In order to process in the standard way:
-        python3 pydesigner.py \\
+        pydke \\
                 --standard \\
                 <dwi>
 
         In order to process in a custom pipeline with denoising, eddy, reverse
         phase encoding, and smoothing, but no diffusion metrics:
-        python3 pydesigner.py \\
+        pydke \\
                 --denoise \\
                 --undistort \\
                 --smooth \\
@@ -83,7 +83,7 @@ def main():
 
         In order to just do denoising, eddy with reverse phase encode, and
         diffusion metrics:
-        python3 pydesigner.py \\
+        pydke \\
                 --denoise \\
                 --undistort \\
                 <dwi>
@@ -98,7 +98,7 @@ def main():
         7. Outlier detection and removal
 
     See also:
-        GitHub      https://github.com/m-ama/PyDesigner
+        GitHub      https://github.com/muscbridge/PyDKE
         mrtrix3     https://www.mrtrix.org/
         fsl         https://fsl.fmrib.ox.ac.uk/fsl/fslwiki
 
@@ -131,7 +131,7 @@ def main():
         title="Tractography controls", description="Fine-tune tractography"
     )
     program_control = parser.add_argument_group(
-        title="PyDesigner CLI controls", description="Change PyDesigner app behavior"
+        title="pyDKE CLI controls", description="Change pyDKE app behavior"
     )
 
     # Optional
@@ -306,7 +306,7 @@ def main():
         action="store_true",
         default=False,
         help="Specify whether input DWI consists of "
-        "multiple TEs. PyDesigner will preprocess all "
+        "multiple TEs. pyDKE will preprocess all "
         "TEs together, then extract metric values of "
         "each TE separately.",
     )
@@ -365,7 +365,7 @@ def main():
     program_control.add_argument(
         "--resume",
         action="store_true",
-        help="Continue from an aborted or partial previous run of pydesigner.",
+        help="Continue from an aborted or partial previous run of pyDKE.",
     )
     program_control.add_argument(
         "--force",
@@ -891,7 +891,7 @@ def main():
         filetable["mask"] = DWIFile(brainmask_out)
 
     if args.user_mask:
-        # Rotates user mask to same orientation as PyDesigner's working
+        # Rotates user mask to same orientation as pyDKE's working
         # file to prevent incorrect masking
         brainmask_name = "brain_mask.nii"
         brainmask_out = op.join(outpath, "brain_mask.nii")

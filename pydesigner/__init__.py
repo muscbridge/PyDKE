@@ -1,9 +1,10 @@
 from importlib.metadata import PackageNotFoundError, version
 
-try:
-    __version__ = version("pydesigner-dwi")
-except PackageNotFoundError:
+for _distribution in ("pydke", "pydesigner-dwi", "pydesigner"):
     try:
-        __version__ = version("pydesigner")
+        __version__ = version(_distribution)
+        break
     except PackageNotFoundError:
-        __version__ = "0+unknown"
+        continue
+else:
+    __version__ = "0+unknown"
