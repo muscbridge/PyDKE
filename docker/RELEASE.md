@@ -1,47 +1,50 @@
-# NeuroDock release checklist
+# NeuroDock and pyDKE 2.0.1
 
-[Docker Hub](https://hub.docker.com/r/dmri/neurodock/tags) is the existing
-registry for NeuroDock. Use the repository `dmri/neurodock`. The older local
-name `dmri/neurodock/pydesigner-dwi` is a different image reference.
+## Build the release once
+
+From the repository root, build the source distribution and universal wheel
+for the native Python release. Use the same wheel for the Linux AMD64 image.
+Docker verifies its SHA-256 checksum and installs it without patching the
+Python modules.
+
+```bash
+uv build
+wheel=pydke-2.0.1-py3-none-any.whl
+(cd dist && shasum -a 256 "$wheel" > "$wheel.sha256")
+docker build --platform linux/amd64 -t neurodock:pydke-2.0.1 .
+bash docker/test.sh neurodock:pydke-2.0.1
+```
+
+If you already built and tested the native packages, keep the existing
+wheel and checksum in `dist/` and skip the first three commands. The
+checksum file must contain the digest, two spaces and the bare wheel
+filename. Use the identical wheel, source archive and checksums for the
+GitHub release.
 
 ## Verify the candidate
 
-Run these commands from the repository root. The second command tests the
-image by its ID. Neither command publishes anything.
+Check that the native and container commands report `2.0.1`. A synthetic
+`--denoise --nofit` run should produce preprocessed data without tensor
+metrics. Review the external-tool checks and synthetic tensor values for
+the exact image you will upload. The tests do not exercise a full
+topup/eddy workflow. Test representative deidentified data before research
+use. Clinical use is prohibited.
+
+## Publish the versioned tag
+
+Before publication, confirm redistribution terms and include the applicable
+[notices](NOTICE.md) in the Docker Hub description. Sign in to Docker Hub
+with an account that has push access to [dmri/neurodock](https://hub.docker.com/r/dmri/neurodock/tags).
 
 ```bash
-image_id=$(docker image inspect --format '{{.Id}}' neurodock:pydke-2.0.0)
-bash docker/test.sh "$image_id"
+bash docker/publish.sh neurodock:pydke-2.0.1 2.0.1 --publish
 ```
 
-Check the installed package versions and confirm that the output contains
-the expected tensor values. Test with a representative, deidentified
-dataset before using it for a research workflow. Clinical use is prohibited.
-The synthetic checks cover neither topup/eddy execution nor all acquisition
-options. Check the documented behavior of `--nofit` before release.
-
-The Dockerfile builds from the verified GitHub release wheel and the
-dependency lockfile. A freshly built image can have a different digest
-from the local archive made with the earlier runtime. Always test the
-specific image intended for distribution.
-
-## Publish a versioned tag
-
-A maintainer with push access should review [the software notices](NOTICE.md),
-confirm redistribution terms and include the applicable notices in the Hub
-description. Check the target tag is free and retain older tagged versions.
-Sign in through Docker Desktop or `docker login`. Do not paste credentials
-into scripts or project files.
-
-When publication has been authorized, the command below uploads a release
-candidate with a new tag. It does not change `latest`. Replace the candidate
-tag only after checking the public tag list.
+The script tests the selected image by ID, checks for existing tags locally
+and on Docker Hub, then pushes only `dmri/neurodock:2.0.1`. It leaves
+`latest` unchanged. Avoid concurrent releases to the same tag. Record the
+published manifest digest and verify from a clean Docker host.
 
 ```bash
-bash docker/publish.sh neurodock:pydke-2.0.0 2.0.0-rc.1 --publish
+docker run --rm --platform linux/amd64 --pull always dmri/neurodock:2.0.1 pyDKE --version
 ```
-
-Record the manifest digest and verify the version on a clean Docker host.
-Publish a stable version only after reviewing the test results. Keep any
-change to `latest` separate so existing scripts do not switch versions
-unexpectedly.

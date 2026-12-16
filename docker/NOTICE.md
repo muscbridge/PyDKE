@@ -1,4 +1,4 @@
-# pyDKE 2.0.0 for noncommercial research
+# pyDKE 2.0.1 for noncommercial research
 
 The [MUSC license](https://github.com/muscbridge/PyDKE/blob/master/LICENSE) is
 included at `/opt/pydke/LICENSE`. It restricts pyDKE to noncommercial research
@@ -20,4 +20,5 @@ for the upstream source, Debian packaging and patches.
 
 Other bundled components retain their own licenses. Ubuntu package notices
 are under `/usr/share/doc/`. Python package notices are in the distribution
-metadata under `/opt/pydke/.venv/lib/python3.14/site-packages/`.
+metadata for the installed interpreter. Run `python -m site` in the
+container to locate the site-packages directory.

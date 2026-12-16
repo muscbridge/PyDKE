@@ -1,16 +1,5 @@
-name: Test pyDKE 2.0.0 container
+name: Test NeuroDock 2.0.1
 on:
-  push:
-    branches: ["docker/pydke-2.0.0"]
-    paths:
-      - Dockerfile
-      - .dockerignore
-      - docker/**
-      - pydesigner/main.py
-      - pydesigner/__init__.py
-      - pyproject.toml
-      - uv.lock
-      - .github/workflows/docker.yml
   workflow_dispatch:
 
 permissions:
@@ -24,9 +13,14 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
-      - name: Build from the verified release wheel
+      - uses: astral-sh/setup-uv@v6
+      - name: Build the wheel and source distribution
         run: |
-          df -h /
-          docker build --platform linux/amd64 -t pydke:2.0.0-test .
-      - name: Check licenses, run external tools and recover synthetic tensors offline
-        run: bash docker/test.sh pydke:2.0.0-test
+          uv python install 3.14
+          uv build --python 3.14
+          cd dist
+          sha256sum pydke-2.0.1-py3-none-any.whl > pydke-2.0.1-py3-none-any.whl.sha256
+      - name: Build from the verified release wheel
+        run: docker build --platform linux/amd64 -t neurodock:pydke-2.0.1 .
+      - name: Verify nofit, tools, packaged FSL sources and synthetic tensors
+        run: bash docker/test.sh neurodock:pydke-2.0.1

@@ -1,5 +1,6 @@
 import os
 import nibabel as nib
+import numpy as np
 import pytest
 from unittest.mock import patch, MagicMock
 import subprocess
@@ -242,14 +243,20 @@ def test_degibbs_output_failure(tmp_path):
     ],
 )
 def test_degibbs_output_success(tmp_path, nthreads, force, verbose):
-    """Test whether function `degibbs` fails when return code is non-zero"""
+    """Run actual Gibbs correction on slices larger than its 3-voxel window."""
+    # The 2 x 2 fixture is smaller than mrdegibbs' default TV window.
+    data = np.random.default_rng(201).normal(100, 2, (16, 16, 4, 3)).astype("float32")
+    source = tmp_path / "synthetic.nii"
+    input_mif = str(tmp_path / "synthetic.mif")
     output_mif = str(tmp_path / "output.mif")
+    nib.save(nib.Nifti1Image(data, np.eye(4)), source)
+    subprocess.run(["mrconvert", "-quiet", "-strides", "1,2,3,4", str(source), input_mif], check=True)
     mrpreproc.degibbs(
-        PATH_MIF, output_mif, nthreads=nthreads, force=force, verbose=verbose
+        input_mif, output_mif, nthreads=nthreads, force=force, verbose=verbose
     )
     assert os.path.exists(output_mif)
     assert mrinfoutil.format(output_mif) == "MRtrix"
-    mrinfoutil.size(output_mif) == (2, 2, 2, 337)
+    assert tuple(mrinfoutil.size(output_mif)) == data.shape
     assert mrinfoutil.strides(output_mif) == (1, 2, 3, 4)
     assert "mrdegibbs" in mrinfoutil.commandhistory(output_mif)[-1]
 

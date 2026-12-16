@@ -1,3 +1,5 @@
-include designer/fitting/*.csv
-include designer/tractography/*.mat
-global-exclude *.py[cod] __pycache__ *.so
+include pydesigner/fitting/*.csv
+include CHANGELOG.rst
+prune tests
+include tests/test_cli_nofit.py
+global-exclude *.py[cod] __pycache__ *.so .DS_Store

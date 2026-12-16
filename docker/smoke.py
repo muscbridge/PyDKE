@@ -1,5 +1,6 @@
 """Offline release checks using generated data only. Run outside the source tree."""
 
+import json
 import os
 import shutil
 import subprocess
@@ -17,8 +18,8 @@ from pydesigner.preprocessing import mrpreproc
 
 
 def check_tools():
-    if version("pydke") != "2.0.0" or sys.version_info[:2] != (3, 14):
-        raise RuntimeError("Expected pyDKE 2.0.0 under Python 3.14")
+    if version("pydke") != "2.0.1" or pydesigner.__version__ != "2.0.1" or sys.version_info[:2] != (3, 14):
+        raise RuntimeError("Expected pyDKE 2.0.1 under Python 3.14")
     if not Path(pydesigner.__file__).resolve().is_relative_to(Path(sys.prefix).resolve()):
         raise RuntimeError("Imported the source tree instead of the installed wheel")
     tools = ("mrconvert", "dwidenoise", "mrdegibbs", "dwifslpreproc", "fsl", "bet", "fslmaths", "eddy", "topup")
@@ -62,6 +63,43 @@ def preprocessing(root):
     print("PASS  MP-PCA, noise map, Gibbs correction, image geometry and FSL temporal mean")
 
 
+def nofit_cli(root):
+    # Exercise the installed command, including sidecars, file moves and MRtrix.
+    rng = np.random.default_rng(45)
+    directions = rng.normal(size=(30, 3))
+    directions /= np.linalg.norm(directions, axis=1, keepdims=True)
+    gradients = np.vstack([np.zeros((2, 3)), directions, directions])
+    bvals = np.repeat([0, 1000, 2000], [2, 30, 30])
+    decay = bvals / 1000 * (gradients**2 @ np.array([1.3, 0.7, 0.4]))
+    signal = 1000 * np.exp(-decay + 0.75 * decay**2 / 6)
+    data = (signal + rng.normal(0, 4, (12, 12, 12, len(signal)))).astype("float32")
+    affine = np.diag([2.0, 2.0, 2.0, 1.0])
+    nifti = root / "input.nii"
+    nib.save(nib.Nifti1Image(data, affine), nifti)
+    np.savetxt(root / "input.bvec", gradients.T)
+    np.savetxt(root / "input.bval", [bvals], fmt="%d")
+    (root / "input.json").write_text(json.dumps({
+        "EchoTime": 0.09, "PartialFourier": 1.0,
+        "PhaseEncodingDirection": "j-", "TotalReadoutTime": 0.055,
+    }))
+    output = root / "preproc"
+    subprocess.run([
+        "pydke", "--denoise", "--nofit", "--noqc", "--nthreads", "1",
+        "--output", output, nifti,
+    ], check=True, timeout=240)
+    result = nib.load(output / "dwi_preprocessed.nii")
+    values = result.get_fdata()
+    np.testing.assert_allclose(result.affine, affine, atol=1e-6)
+    if values.shape != data.shape or not np.isfinite(values).all() or np.allclose(values, data):
+        raise RuntimeError("Preprocessing failed to produce valid denoised data")
+    for suffix in (".bvec", ".bval", ".json"):
+        if not (output / ("dwi_preprocessed" + suffix)).stat().st_size:
+            raise RuntimeError("Empty sidecar " + suffix)
+    if (output / "metrics").exists() or (output / "metrics_qc/fitting").exists():
+        raise RuntimeError("--nofit unexpectedly created fitting output")
+    print("PASS  --denoise --nofit preserved 62 volumes and sidecars without fitting")
+
+
 def tensors(root):
     # A constant directional kurtosis and known diffusion eigenvalues give analytic MD, FA and MK.
     directions = np.random.default_rng(42).normal(size=(30, 3))
@@ -92,4 +130,5 @@ if __name__ == "__main__":
     check_tools()
     with TemporaryDirectory(prefix="pydke-") as directory:
         preprocessing(Path(directory))
+        nofit_cli(Path(directory))
         tensors(Path(directory))

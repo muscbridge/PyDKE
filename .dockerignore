@@ -5,10 +5,9 @@
 !uv.lock
 !docker/
 docker/**
-!docker/install_cli.py
-!pydesigner/
-pydesigner/**
-!pydesigner/main.py
-!pydesigner/__init__.py
+!dist/
+dist/**
+!dist/pydke-2.0.1-py3-none-any.whl
+!dist/pydke-2.0.1-py3-none-any.whl.sha256
 !docker/entrypoint.sh
 !docker/NOTICE.md

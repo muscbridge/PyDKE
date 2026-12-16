@@ -2,8 +2,8 @@
 # Explicit maintainer action only. Refuse existing local or remote tags.
 set -euo pipefail
 cd "$(dirname "$0")"
-if [[ $# != 3 || "${3-}" != --publish || ! "${2-}" =~ ^2\.0\.0(-rc\.[0-9]+)?$ ]]; then
-    echo "Usage: bash publish.sh LOCAL_IMAGE 2.0.0[-rc.N] --publish" >&2
+if [[ $# != 3 || "${3-}" != --publish || "${2-}" != 2.0.1 ]]; then
+    echo "Usage: bash publish.sh LOCAL_IMAGE 2.0.1 --publish" >&2
     exit 2
 fi
 target="dmri/neurodock:$2"
@@ -16,7 +16,7 @@ if status=$(docker manifest inspect "$target" 2>&1); then
     exit 1
 fi
 case "$status" in
-    *"no such manifest:"*|*"manifest unknown:"*) ;;
+    "no such manifest: $target"|"no such manifest: docker.io/$target"|"manifest unknown: manifest unknown") ;;
     *) echo "Registry check failed. No upload attempted." >&2; echo "$status" >&2; exit 1 ;;
 esac
 docker image tag "$id" "$target"

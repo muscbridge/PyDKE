@@ -8,18 +8,19 @@ platform=$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$id")
 [[ "$platform" == linux/amd64 ]] || { echo "Unexpected platform $platform" >&2; exit 1; }
 run=(docker run --rm --network none --pull never --platform linux/amd64)
 version=$("${run[@]}" "$id" --version)
-[[ "$version" == 2.0.0 ]] || { echo "Unexpected version $version" >&2; exit 1; }
+[[ "$version" == 2.0.1 ]] || { echo "Unexpected version $version" >&2; exit 1; }
 help_text=$("${run[@]}" "$id" --help)
 [[ "$help_text" == "usage: pydke "* && "$help_text" != *pydesigner* ]] || { echo "Unexpected CLI help" >&2; exit 1; }
 mixed_case=$("${run[@]}" "$id" pyDKE --help)
 [[ "$mixed_case" == "usage: pyDKE "* ]] || { echo "pyDKE command failed" >&2; exit 1; }
 for command in pydke pydesigner; do
-    [[ "$("${run[@]}" "$id" "$command" --version)" == 2.0.0 ]] || { echo "Failed $command" >&2; exit 1; }
+    [[ "$("${run[@]}" "$id" "$command" --version)" == 2.0.1 ]] || { echo "Failed $command" >&2; exit 1; }
 done
-echo "PASS  pyDKE 2.0.0, pydke, direct flags and the pydesigner alias"
+echo "PASS  pyDKE 2.0.1, pydke, direct flags and the pydesigner alias"
 "${run[@]}" --entrypoint /bin/bash "$id" -ec '
     test "$(id -u)" -ne 0
     test -w /data
+    test -s /opt/pydke/pydke-2.0.1-py3-none-any.whl.sha256
     test -s /opt/pydke/LICENSE && test -s /opt/pydke/NOTICE.md
     test "$(cat "$FSLDIR/etc/fslversion")" = 6.0.7.18
     test -s /usr/share/doc/mrtrix3/copyright

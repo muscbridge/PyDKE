@@ -10,8 +10,8 @@ image remains available for the next run.
 
 .. code-block:: console
 
-    $ docker run --rm --platform linux/amd64 neurodock:pydke-2.0.0 pyDKE --help
-    $ docker run --rm --platform linux/amd64 neurodock:pydke-2.0.0 pydke --version
+    $ docker run --rm --platform linux/amd64 neurodock:pydke-2.0.1 pyDKE --help
+    $ docker run --rm --platform linux/amd64 neurodock:pydke-2.0.1 pydke --version
 
 The launcher accepts ``pyDKE``, ``pydke`` and direct flags. Older scripts
 can still use ``pydesigner``. The Python import namespace remains
@@ -31,7 +31,7 @@ ownership if writing fails.
     $ mkdir -p processed
     $ docker run --rm --platform linux/amd64 --network none \
         -v "$PWD:/data:ro" -v "$PWD/processed:/output" \
-        neurodock:pydke-2.0.0 pyDKE --denoise \
+        neurodock:pydke-2.0.1 pyDKE --denoise \
         --user_mask /data/brain_mask.nii --output /output /data/dwi.nii
 
 Only the output directory is mounted read-write. Results remain on the host
@@ -40,14 +40,24 @@ dataset. See `Docker bind mounts`_ for details.
 
 .. _Docker bind mounts: https://docs.docker.com/engine/storage/bind-mounts/
 
-Release notes
--------------
+Preprocessing only
+------------------
 
-The 2.0.0 wheel supports standard MP-PCA. The adaptive and complex-phase
-development features are outside this release. In this version, ``--nofit``
-can be overridden by option processing. Check logs before relying on a
-preprocessing-only run. For fitting, provide a compatible mask or use
-``--mask``. Restrict downstream summaries to finite in-mask values.
+In pyDKE 2.0.1, ``--nofit`` skips tensor fitting and median filtering of
+metric maps. To denoise without fitting, use a fresh output directory.
+
+.. code-block:: console
+
+    $ mkdir -p denoised
+    $ docker run --rm --platform linux/amd64 --network none \
+        -v "$PWD:/data:ro" -v "$PWD/denoised:/output" \
+        neurodock:pydke-2.0.1 pyDKE --denoise --nofit \
+        --output /output /data/dwi.nii
+
+The result is ``denoised/dwi_preprocessed.nii`` with gradient sidecars.
+This version uses standard MP-PCA. It does not include the adaptive
+or complex-phase development features. For fitting, use ``--mask`` or
+provide a compatible mask and restrict summaries to finite in-mask values.
 
 The default working directory is ``/data``. The image contains the
 pyDKE license and dependency notices at ``/opt/pydke/LICENSE`` and

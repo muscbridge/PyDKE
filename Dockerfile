@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# The release wheel supplies the pipeline. Only the CLI and version lookup are updated.
+# Install the same wheel distributed to native Python users. See docker/RELEASE.md.
 FROM ubuntu:24.04 AS python-build
 SHELL ["/bin/bash", "-eo", "pipefail", "-c"]
 COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv
@@ -10,27 +10,21 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /opt/pydke
 COPY pyproject.toml uv.lock ./
 RUN uv python install 3.14.5 && uv sync --python 3.14.5 --frozen --no-dev --no-install-project
-RUN wheel=pydke-2.0.0-py3-none-any.whl && \
-    curl --proto '=https' --proto-redir '=https' -fsSL --retry 4 -o "/tmp/$wheel" \
-      "https://github.com/muscbridge/PyDKE/releases/download/v2.0.0/$wheel" && \
-    echo "f42adce616b94cae4329e1ad843935c6c8ed69ba3d133a64a3d9b51eff594a9f  /tmp/$wheel" | sha256sum -c - && \
-    uv pip install --python .venv/bin/python --no-index --no-deps "/tmp/$wheel" && \
-    uv pip check --python .venv/bin/python
-# Keep the MRI algorithms from the checksum-verified wheel.
-COPY pydesigner/main.py pydesigner/__init__.py /tmp/cli/pydesigner/
-COPY docker/install_cli.py /tmp/cli/
-RUN .venv/bin/python /tmp/cli/install_cli.py /tmp/cli .venv/lib/python3.14/site-packages && \
+COPY dist/pydke-2.0.1-py3-none-any.whl dist/pydke-2.0.1-py3-none-any.whl.sha256 ./
+RUN --network=none wheel=pydke-2.0.1-py3-none-any.whl && \
+    test "$(sha256sum "$wheel")" = "$(cat "$wheel.sha256")" && \
+    uv pip install --python .venv/bin/python --no-index --no-deps "./$wheel" && \
+    uv pip check --python .venv/bin/python && \
     ln -s pydke .venv/bin/pyDKE
 
 FROM ubuntu:24.04
 SHELL ["/bin/bash", "-eo", "pipefail", "-c"]
 LABEL org.opencontainers.image.title="NeuroDock" \
-      org.opencontainers.image.version="2.0.0" \
+      org.opencontainers.image.version="2.0.1" \
       org.opencontainers.image.vendor="MUSC BRIDGE" \
       org.opencontainers.image.description="Diffusion MRI pipeline for noncommercial research only. See /opt/pydke/NOTICE.md for terms and source information." \
       org.opencontainers.image.source="https://github.com/muscbridge/PyDKE" \
-      org.opencontainers.image.url="https://github.com/muscbridge/PyDKE/releases/tag/v2.0.0" \
-      org.muscbridge.pydke.wheel.sha256="f42adce616b94cae4329e1ad843935c6c8ed69ba3d133a64a3d9b51eff594a9f"
+      org.opencontainers.image.url="https://github.com/muscbridge/PyDKE/releases/tag/v2.0.1"
 ENV FSLDIR=/usr/local/fsl FSLOUTPUTTYPE=NIFTI_GZ LANG=C.UTF-8
 RUN test "$(dpkg --print-architecture)" = amd64 && apt-get update && \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
@@ -45,14 +39,15 @@ RUN curl --proto '=https' --proto-redir '=https' -fsSL --retry 4 \
     rm /tmp/fslinstaller.py
 COPY --from=python-build /opt/python/ /opt/python/
 COPY --from=python-build /opt/pydke/.venv/ /opt/pydke/.venv/
+COPY --from=python-build /opt/pydke/pydke-2.0.1-py3-none-any.whl.sha256 /opt/pydke/
 COPY docker/NOTICE.md /opt/pydke/NOTICE.md
 COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/pydke-entrypoint
 ENV PATH="/opt/pydke/.venv/bin:/usr/local/fsl/share/fsl/bin:/usr/lib/mrtrix3/bin:${PATH}" \
     MPLBACKEND=Agg PYTHONDONTWRITEBYTECODE=1
-RUN cp /opt/pydke/.venv/lib/python3.14/site-packages/pydke-2.0.0.dist-info/licenses/LICENSE /opt/pydke/LICENSE && \
+RUN cp /opt/pydke/.venv/lib/python3.14/site-packages/pydke-2.0.1.dist-info/licenses/LICENSE /opt/pydke/LICENSE && \
     useradd --create-home --shell /bin/bash bridge && install -d -o bridge -g bridge /data
 USER bridge
 WORKDIR /data
-RUN --network=none test "$(pydke-entrypoint --version)" = 2.0.0 && pydke-entrypoint --help >/dev/null
+RUN --network=none test "$(pydke-entrypoint --version)" = 2.0.1 && pydke-entrypoint --help >/dev/null
 ENTRYPOINT ["/usr/local/bin/pydke-entrypoint"]
 CMD ["--help"]

@@ -6,8 +6,8 @@ pyDKE
    :target: https://hub.docker.com/r/dmri/neurodock
    :alt: Docker Pulls
 
-.. image:: https://img.shields.io/github/downloads-pre/m-ama/pydesigner/latest/total?style=flat-square
-   :target: https://github.com/m-ama/pyDKE/releases/latest
+.. image:: https://img.shields.io/github/downloads-pre/muscbridge/PyDKE/latest/total?style=flat-square
+   :target: https://github.com/muscbridge/PyDKE/releases/latest
    :alt: GitHub release (latest SemVer including pre-releases)
 
 .. image:: https://img.shields.io/readthedocs/pydesigner?style=flat-square
@@ -64,8 +64,8 @@ We welcome all DTI/DKI researchers to evaluate this software and pass
 on their feedback or issues through the `Issues`_ and `Discussion`_ page of this
 project’s GitHub repository.
 
-.. _Issues: https://github.com/m-ama/pyDKE/issues
-.. _Discussion: https://github.com/m-ama/pyDKE/discussions
+.. _Issues: https://github.com/muscbridge/PyDKE/issues
+.. _Discussion: https://github.com/muscbridge/PyDKE/discussions
 
 **System Requirements**
    Parallel processing in pyDKE scales almost linearly with the
@@ -84,17 +84,21 @@ project’s GitHub repository.
 pyDKE in Container
 ==================
 
-`NeuroDock`_ bundles pyDKE, FSL and MRtrix3. The 2.0.0 build in this
-branch targets Linux AMD64. Apple silicon Macs require Docker Desktop
+`NeuroDock`_ bundles pyDKE, FSL and MRtrix3. Version 2.0.1 uses the same
+wheel as the native release and honors ``--nofit`` for preprocessing-only
+runs. The image targets Linux AMD64. Apple silicon Macs require Docker Desktop
 with x86-64 emulation. Older NeuroDock tags may still run PyDesigner.
 
-Build and test from the repository root with Docker running.
+To build locally, run these commands from the repository root with
+``uv``, ``shasum`` and Docker available.
 
 .. code-block:: console
 
-    $ docker build --platform linux/amd64 -t neurodock:pydke-2.0.0 .
-    $ bash docker/test.sh neurodock:pydke-2.0.0
-    $ docker run --rm --platform linux/amd64 neurodock:pydke-2.0.0 pyDKE --help
+    $ uv build --wheel
+    $ (cd dist && shasum -a 256 pydke-2.0.1-py3-none-any.whl > pydke-2.0.1-py3-none-any.whl.sha256)
+    $ docker build --platform linux/amd64 -t neurodock:pydke-2.0.1 .
+    $ bash docker/test.sh neurodock:pydke-2.0.1
+    $ docker run --rm --platform linux/amd64 neurodock:pydke-2.0.1 pyDKE --help
 
 The container also accepts ``pydke``, the legacy ``pydesigner`` alias and
 direct flags. Use the `container guide`_ for data mounts and examples.

@@ -468,16 +468,9 @@ def main():
         args.degibbs = True
         args.rician = True
 
-    # Can't do WMTI if no fit
-    if args.nofit:
-        stdmsg = "--nofit given but "
-        if not args.akc:
-            warningmsg += msgstart + stdmsg + "--noakc" + override + "tensor fitting.\n"
-            args.nofit = False
-        if args.nooutliers:
-            warningmsg += msgstart + stdmsg + "--nooutliers"
-            warningmsg += override + "tensor fitting.\n"
-            args.nofit = False
+    # Explicit preprocessing-only runs must never start fitting.
+    if args.nofit and (args.akc or args.nooutliers):
+        warningmsg += "Ignoring tensor outlier options because --nofit was requested.\n"
 
     # (Extent or Degibbs) and no Denoise
     if not args.denoise:
@@ -543,7 +536,7 @@ def main():
 
     # Print warnings
     if warningmsg != "":
-        log.warn(warningmsg)
+        log.warning(warningmsg)
 
     # If things are unsalvageable, point out all errors and quit
     if errmsg != "":
@@ -563,7 +556,7 @@ def main():
         args.degibbs = True
     else:
         if args.degibbs and filetable["dwi"].isPartialFourier():
-            log.warn(
+            log.warning(
                 "[WARNING] Given DWI is partial fourier, overriding "
                 "--degibbs; no unringing correction will be done to "
                 'avoid artifacts.Use the "--adv" flag to run forced '
@@ -1172,7 +1165,7 @@ def main():
     # -----------------------------------------------------------------
     # Post Processing
     # -----------------------------------------------------------------
-    if args.median:
+    if args.median and not args.nofit:
         f_metrics = glob.glob(op.join(metricpath, "*" + ext))
         f_metrics = [x for x in f_metrics if not x.endswith("DT.nii")]
         f_metrics = [x for x in f_metrics if not x.endswith("KT.nii")]
