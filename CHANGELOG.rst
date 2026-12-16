@@ -4,6 +4,15 @@ Changelog
 All notable changes to this project will be documented in this file or
 page
 
+v2.0.1
+------
+
+* Honor ``--nofit`` throughout preprocessing. Tensor outlier options issue a
+  warning and median filtering of fitted metrics is skipped in this mode.
+* Report the installed pyDKE distribution version in the CLI and preserve
+  ``pydesigner`` as a compatibility alias.
+* Package the same Python wheel for native installation and NeuroDock.
+
 `v1.0.0`_
 ------------
 

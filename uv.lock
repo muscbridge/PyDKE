@@ -622,8 +622,8 @@ wheels = [
 ]
 
 [[package]]
-name = "pydesigner-dwi"
-version = "2.0.0"
+name = "pydke"
+version = "2.0.1"
 source = { editable = "." }
 dependencies = [
     { name = "cvxpy" },

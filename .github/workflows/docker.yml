@@ -1,0 +1,26 @@
+name: Test NeuroDock 2.0.1
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+      - name: Build the wheel and source distribution
+        run: |
+          uv python install 3.14
+          uv build --python 3.14
+          cd dist
+          sha256sum pydke-2.0.1-py3-none-any.whl > pydke-2.0.1-py3-none-any.whl.sha256
+      - name: Build from the verified release wheel
+        run: docker build --platform linux/amd64 -t neurodock:pydke-2.0.1 .
+      - name: Verify nofit, tools, packaged FSL sources and synthetic tensors
+        run: bash docker/test.sh neurodock:pydke-2.0.1
